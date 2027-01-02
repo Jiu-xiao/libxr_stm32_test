@@ -40,20 +40,18 @@ Each target is built in turn with the four toolchain configurations in the table
 
 ### Linux
 
-Linux 下使用镜像 `ghcr.io/xrobot-org/docker-image-stm32:main`，镜像提供 CMake、Ninja、GNU Arm Embedded 14.2 和 ST Arm Clang。`libxr` 包提供 `libxr stm32 setup` 和 `libxr stm32 toolchain` 命令，使用与被测 LibXR 提交配套的版本。下例从源码安装 CodeGenerator 6.0.2 候选，测试 LibXR 2.0.2 候选。`test.sh` 的参数依次为 LibXR 的分支、标签或提交（默认 `dev`）和目标目录（默认全部目标）。
+Linux 下使用镜像 `ghcr.io/xrobot-org/docker-image-stm32:main`，镜像提供 CMake、Ninja、GNU Arm Embedded 14.2 和 ST Arm Clang。`libxr` 包提供 `libxr stm32 setup` 和 `libxr stm32 toolchain` 命令，使用与被测 LibXR 提交配套的版本，当前为 6.0.2。`test.sh` 的参数依次为 LibXR 的分支、标签或提交（默认 `dev`）和目标目录（默认全部目标）。
 
 ```bash
 git clone https://github.com/Jiu-xiao/libxr_stm32_test.git
 cd libxr_stm32_test
 docker run --rm -v "$PWD:/work" -w /work ghcr.io/xrobot-org/docker-image-stm32:main \
-  bash -c "git config --global --add safe.directory '*' && \
-  pip install 'libxr @ git+https://github.com/xrobot-org/LibXR_CppCodeGenerator.git@c3ae7c18921ec4aa382e8f075e0294ea61dd23cb' && \
-  ./test.sh 989378c9817d30376c4168ec0b6e6572be0d7b27 DevC-STM32F407IG MC02-STM32H723VG BluePill-STM32F103C8-USB"
+  bash -c "git config --global --add safe.directory '*' && pip install libxr==6.0.2 && ./test.sh v2.0.2 DevC-STM32F407IG MC02-STM32H723VG BluePill-STM32F103C8-USB"
 ```
 
 `test.sh` 对每个目标依次运行 `libxr stm32 setup`，在 `Middlewares/Third_Party/LibXR` 中执行 `git fetch origin <ref>` 并检出获取到的提交，再完成第 2 节的四次构建；全部结束后列出生成的 ELF 文件。`restore.sh` 删除所有目标目录，并用 `git restore`、`git reset --hard` 和 `git clean -fd` 把仓库还原到提交状态，同时清除 `.git/modules`。
 
-On Linux the image `ghcr.io/xrobot-org/docker-image-stm32:main` provides CMake, Ninja, GNU Arm Embedded 14.2 and ST Arm Clang. The `libxr` package provides the `libxr stm32 setup` and `libxr stm32 toolchain` commands. Use the package version that matches the LibXR commit under test. The example installs the CodeGenerator 6.0.2 candidate from source and tests the LibXR 2.0.2 candidate. The arguments of `test.sh` are the LibXR branch, tag or commit (default `dev`) followed by the target directories (default all targets).
+On Linux the image `ghcr.io/xrobot-org/docker-image-stm32:main` provides CMake, Ninja, GNU Arm Embedded 14.2 and ST Arm Clang. The `libxr` package provides the `libxr stm32 setup` and `libxr stm32 toolchain` commands; the version used is the one that matches the LibXR commit under test, currently 6.0.2. The arguments of `test.sh` are the LibXR branch, tag or commit (default `dev`) followed by the target directories (default all targets).
 
 For each target `test.sh` runs `libxr stm32 setup`, executes `git fetch origin <ref>` in `Middlewares/Third_Party/LibXR`, checks out the fetched commit and performs the four builds of section 2; when everything is done it lists the generated ELF files. `restore.sh` deletes all target directories, restores the repository to the committed state with `git restore`, `git reset --hard` and `git clean -fd`, and clears `.git/modules`.
 
@@ -76,17 +74,11 @@ $env:CLANG_GCC_CMSIS_COMPILER = "$env:LOCALAPPDATA\stm32cube\bundles\st-arm-clan
 `test.ps1` 的参数 `-Branch`（默认 `dev`）和 `-Target`（目标目录，默认全部目标）与 `test.sh` 的参数对应：
 
 ```powershell
-pip install 'libxr @ git+https://github.com/xrobot-org/LibXR_CppCodeGenerator.git@c3ae7c18921ec4aa382e8f075e0294ea61dd23cb'
-.\test.ps1 -Branch 989378c9817d30376c4168ec0b6e6572be0d7b27 -Target DevC-STM32F407IG
+pip install libxr==6.0.2
+.\test.ps1 -Branch v2.0.2 -Target DevC-STM32F407IG
 ```
 
 The packages downloaded by the STM32Cube for VS Code extension are used, with `PATH` set as in the first PowerShell block (the version numbers follow the directories in the local `stm32cube\bundles`) and the environment variables `GCC_TOOLCHAIN_ROOT` and `CLANG_GCC_CMSIS_COMPILER` pointing at the GNU Arm Embedded `bin` directory and the ST Arm Clang directory. The parameters `-Branch` (default `dev`) and `-Target` (target directories, default all targets) of `test.ps1` correspond to the arguments of `test.sh`.
-
-### 候选构建记录 / Candidate build record
-
-[CodeGenerator 的 STM32 CI](https://github.com/xrobot-org/LibXR_CppCodeGenerator/actions/runs/53030698248) 使用本仓当时的 `master` 提交 `b57b41d14653b8a353f53dea194a8fbb596f009a` 和上述两个候选提交，12 个目标各通过四种工具链构建。该次运行未包含本仓 `dev` 提交 `69b4c4ff45b8537eee8e8412f5bab85a298f5432` 的 ThreadX USART3 中断优先级修改。
-
-The linked CodeGenerator STM32 CI run built all 12 targets with each of the four toolchain configurations. It used this repository's then-current `master` commit `b57b41d14653b8a353f53dea194a8fbb596f009a` and the two candidate commits above. The run did not cover the ThreadX USART3 interrupt priority change at fixture `dev` commit `69b4c4ff45b8537eee8e8412f5bab85a298f5432`.
 
 ## 4. 烧录与运行 / Flash and Run
 
